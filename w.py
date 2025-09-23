@@ -1,12 +1,13 @@
 # o.py - Streamlit AI Bot
 
 import streamlit as st
-from openai import OpenAI
+import openai  # fixed import for OpenAI >=1.0.0
 
 # --------------------
 # OpenAI setup
 # --------------------
-client = OpenAI(api_key="")
+openai.api_key = "0ba3bd48af491574a377b9bafe76aec0"  # your API key
+client = openai  # use openai directly
 
 # --------------------
 # Streamlit page config
