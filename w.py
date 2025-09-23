@@ -1,26 +1,57 @@
+# o.py - Streamlit AI Bot
+
 import streamlit as st
-import speedtest
+from openai import OpenAI
 
-# App title
-st.set_page_config(page_title="Internet Speed Tester", page_icon="⚡", layout="centered")
-st.title("⚡ Muhammad's Internet Speed Tester")
+# --------------------
+# OpenAI setup
+# --------------------
+client = OpenAI(api_key="")
 
-st.write("Click the button below to check your internet speed.")
+# --------------------
+# Streamlit page config
+# --------------------
+st.set_page_config(page_title="Muhammad's Chat Bot", page_icon="🤖")
 
-# Button to check speed
-if st.button("Check Speed"):
-    st.info("Testing... please wait ⏳")
-    st.spinner("Running speed test...")
+st.title("🤖 Muhammad's Chat Bot (Streamlit)")
 
-    try:
-        st_test = speedtest.Speedtest()
-        st_test.get_servers()
-        download_speed = round(st_test.download() / (10**6), 2)  # in Mbps
-        upload_speed = round(st_test.upload() / (10**6), 2)      # in Mbps
+# Initialize chat history in session state
+if "conversation" not in st.session_state:
+    st.session_state.conversation = [{"role": "system", "content": "You are a helpful assistant."}]
+if "chat_display" not in st.session_state:
+    st.session_state.chat_display = []
 
-        st.success("✅ Test Completed")
-        st.metric(label="Download Speed", value=f"{download_speed} Mbps")
-        st.metric(label="Upload Speed", value=f"{upload_speed} Mbps")
+# --------------------
+# User input
+# --------------------
+user_input = st.text_input("You:", "")
 
-    except Exception as e:
-        st.error(f"⚠️ Error: {e}")
+if st.button("Send") and user_input:
+    # Add user message
+    st.session_state.chat_display.append(("user", user_input))
+    st.session_state.conversation.append({"role": "user", "content": user_input})
+
+    # GPT Call
+    with st.spinner("Bot is typing..."):
+        try:
+            resp = client.chat.completions.create(
+                model="gpt-4o-mini",
+                messages=st.session_state.conversation,
+                max_tokens=150
+            )
+            bot_reply = resp.choices[0].message.content
+        except Exception as e:
+            bot_reply = f"⚠ Error: {e}"
+
+    # Add bot reply
+    st.session_state.conversation.append({"role": "assistant", "content": bot_reply})
+    st.session_state.chat_display.append(("bot", bot_reply))
+
+# --------------------
+# Display chat
+# --------------------
+for sender, msg in st.session_state.chat_display:
+    if sender == "user":
+        st.markdown(f"**You:** {msg}")
+    else:
+        st.markdown(f"**Bot:** {msg}")
